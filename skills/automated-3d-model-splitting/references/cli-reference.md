@@ -1,6 +1,6 @@
 # 3MF 拆件命令
 
-Current release: `3.0.0`
+Current release: `4.0.0`
 
 在技能目录执行，支持 Python 3.10–3.12。
 

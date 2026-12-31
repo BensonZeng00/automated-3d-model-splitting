@@ -11,3 +11,9 @@
 *.stl binary
 *.glb binary
 *.blend binary
+
+# Keep source models in release archives, omit legacy splits and review artifacts.
+example/*_split_parts.3mf export-ignore
+example/*_split_parts_validation.md export-ignore
+example/*_region_review export-ignore
+example/*_semantic_review export-ignore

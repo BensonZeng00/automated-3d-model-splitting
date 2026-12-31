@@ -25,6 +25,13 @@ def main(entry_script=ENTRY, working_directory=None):
         assert json.loads(result.stdout)["part_count"] == 2
         with zipfile.ZipFile(output) as archive:
             model = ET.fromstring(archive.read("3D/3dmodel.model"))
+        version = subprocess.check_output([sys.executable, "-B", str(entry_script), "--version"],
+                                          cwd=working_directory or tmp, text=True).strip()
+        metadata = f"{{{CORE_NS}}}metadata"
+        generator = model.findtext(f"{metadata}[@name='automated-3d-model-splitting:Generator']")
+        assembly = model.findtext(f".//{metadata}[@name='automated-3d-model-splitting:assembly']")
+        assert generator == f"automated-3d-model-splitting {version}"
+        assert json.loads(assembly)["generator_version"] == version
         assert len(model.findall(f".//{{{CORE_NS}}}mesh")) == 2
         assert len(model.findall(f".//{{{CORE_NS}}}component")) == 2
         assert len(model.findall(f".//{{{CORE_NS}}}item")) == 1

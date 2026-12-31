@@ -99,7 +99,7 @@ class ReleaseFilesTests(unittest.TestCase):
                 self.assertTrue(source.is_file())
                 return subprocess.CompletedProcess(arguments, 0,
                     stdout='{"preflight":{"dependency_ready":true}}', stderr="")
-            return subprocess.CompletedProcess(arguments, 0, stdout="3.0.0", stderr="")
+            return subprocess.CompletedProcess(arguments, 0, stdout=validate_release.VERSION, stderr="")
         with patch("validate_release.release_candidate_paths", return_value=[]), \
              patch("validate_release.subprocess.run", side_effect=run), redirect_stdout(io.StringIO()):
             self.assertEqual(validate_release.main(), 0)

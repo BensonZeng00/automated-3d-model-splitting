@@ -1,72 +1,57 @@
-# Automated 3D Model Splitting
+# Automated 3D Model Splitting 4.0
 
 [简体中文（Default）](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**Turn a painted, one-piece model into parts you can print in separate colors and assemble.**
+**Split a painted Bambu 3MF into parts you can print separately. Get one 3MF with the colors, filament slots and assembly positions together.**
 
-You find a cat model you love and want to print its eyes, nose, and ears separately. Then you open the file: the colors are separate, but the parts aren't. Splitting them yourself means learning to model, cut, and make matching sockets.
+The cat’s eyes and face start as a single mesh. Version 4.0 produces **13 parts and 3 pairs of rectangular pegs and sockets**. The exploded view below moves the parts apart for clarity. The exported file opens assembled.
 
-This tool helps you get past that step. Give your AI assistant a supported painted 3MF, and it separates suitable color regions into parts with matching assembly features. You receive a 3MF that keeps the original color assignments and assembly layout, ready for you to review in a slicer and prepare for printing.
-
-It's for 3D printing hobbyists who want to make multicolor pieces without first learning part modeling. Printing a little cat shouldn't require enrolling in a modeling course.
-
-## When it helps
-
-| What gets in your way | How it helps |
-| --- | --- |
-| The model is painted, but you can't select its eyes, mouth, or decorations for separate printing | Turns suitable color regions into independent parts so you can plan their colors and prints separately |
-| You want to print parts separately and assemble them, but don't know how to make mounting features | Adds matching inserts and sockets, with room for assembly |
-| You're worried about losing colors or figuring out where each part belongs | Keeps the original color assignments, AMS filament slots, and assembly positions together in one model |
-
-## See an example
-
-The same cat head before and after splitting: a painted, one-piece model becomes an assembly where the ears, forehead marking, eyes, nose, and cheeks can be separate parts.
-
-| Before: painted, but still one piece | After: print parts separately, then assemble |
+| [Painted source](example/cathead.3mf) | 4.0 exploded view |
 | :---: | :---: |
-| ![Original cat head model](example/cathead.png) | ![Automatically split cat head model](example/cathead-split.png) |
+| ![Painted cat head](example/cathead.png) | ![Separate pieces and locating sockets](example/cathead-split.png) |
 
-Left: before splitting. Right: an exploded view of the split parts.
+## What's new in 4.0
 
-[Download the cathead.3mf example](example/cathead.3mf)
+- **One run, one assembly.** Select one closed solid. The splitter groups regions along seams, separates colors within each group and stores the disassembly sequence in the 3MF.
+- **A key for each suitable contact area.** The splitter adjusts peg size and angle to the available material. All pegs in a step share an insertion direction. Thin walls may need glue.
+- **Recesses for shallow relief.** A raised badge can become a flat-backed insert with a matching pocket. Tiny spots may merge. Fine details may stay painted.
 
-## Will my model work?
+[Tests on six models](TEST_RESULTS.md) covered 82 parts, 40 keyed joints and 76 assembly steps. All parts produced slicer paths. Physical fit is untested.
 
-The current focus is **Bambu painted-project 3MF files** containing paint information the tool can read. A `.3mf` extension or a colorful appearance alone doesn't guarantee compatibility. Ask your assistant to check the file first.
+## Use with an AI assistant
 
-Automatic splitting of single-color models is not supported yet. Very thin features, damaged models, or complicated part relationships may need repair or your input on how to split them.
-
-## Get started
-
-This is a Skill for an AI assistant. Use an assistant environment that supports installing Skills, accessing model files, and running Python.
-
-### 1. Ask your assistant to install it
-
-Copy and send this prompt:
+You need an assistant that can install Skills, read files and run Python 3.10–3.12. Send this request.
 
 ```text
-Install the automated-3d-model-splitting Skill and its required dependencies from https://github.com/BensonZeng00/automated-3d-model-splitting.
+Install the automated-3d-model-splitting Skill and its dependencies from branch 4.0 of https://github.com/BensonZeng00/automated-3d-model-splitting
 ```
 
-The same notice is shown before installation and after success:
+Follow the [installation guide](tools/INSTALL.md). Installation requires explicit consent. The assistant shows this notice before installation and again on success.
 
 > 拆件可能消耗较多 token，复杂模型有可能失败；如果没有 Coding Plan，请谨慎使用，并对 token 消耗做好预期。明确确认后才安装
 
-Your assistant obtains the repository, selects Python and the destination, runs the installer, and verifies the result using the [installation guide](tools/INSTALL.md). Read the notice and explicitly confirm before installation. Trying the cathead example is a separate choice afterward.
+**Upgrading from 3.0** — Save custom files first. The installer replaces the entire old Skill directory. Start from the original painted project. Staged review, resume and report options have been removed. See the [changelog](CHANGELOG.md).
 
-Start with the example to get familiar with the process, or provide your own model.
-
-### 2. Provide a model and say what matters to you
-
-Upload a painted 3MF or give your assistant its file location, then say:
+Upload [the example](example/cathead.3mf) or your own project and ask the assistant to split it.
 
 ```text
 Use $automated-3d-model-splitting to split this model and return only the assembled 3MF.
 ```
 
-### 3. Open the result and prepare your print
+## Input and printing
 
-Select one closed mesh with triangle paint. The splitter groups connected regions and adds rectangular keys where there is enough material. Small markings may remain painted. The 3MF preserves assembly coordinates. Arrange the parts separately in your slicer, check supports and test the fit. Default clearance is 0.2 mm per key side and 0.3 mm at the end.
+- Select a single closed mesh with per-triangle `paint_color` and at least two usable paint regions. Single-color meshes, broken geometry and files with only standard material assignments are unsupported.
+- Split the assembly into objects in your slicer, orient each part and check supports. Defaults are 0.2 mm total cut clearance, 0.2 mm per peg side and 0.3 mm at the tip. Test one joint first. Retained paint needs multicolor printing or hand finishing.
+
+## CLI example
+
+With dependencies installed, run this from the repository root.
+
+```sh
+python skills/automated-3d-model-splitting/scripts/split_painted_3mf.py --input example/cathead.3mf --output outputs/cathead_split_parts.3mf
+```
+
+Without `--output`, the CLI writes `<name>_split_parts.3mf` next to the input. Existing files are protected by default. See the [CLI reference](skills/automated-3d-model-splitting/references/cli-reference.md) for mesh selection, clearance and disabling pegs.
 
 ## License
 
@@ -74,4 +59,4 @@ This project uses [PolyForm Noncommercial 1.0.0](LICENSE). Permitted noncommerci
 
 ---
 
-Current version: `3.0.0` · [Test results and verified scope](TEST_RESULTS.md) · [Contributing](CONTRIBUTING.md) · [PolyForm Noncommercial 1.0.0](LICENSE)
+Current version: `4.0.0` · [Test results and verified scope](TEST_RESULTS.md) · [Contributing](CONTRIBUTING.md) · [PolyForm Noncommercial 1.0.0](LICENSE)

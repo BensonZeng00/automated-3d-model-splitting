@@ -5,7 +5,7 @@ description: 将 Bambu 涂色 3MF 拆为分色打印、带定位榫槽的装配 
 
 # 自动化 3D 模型拆件
 
-Current release: `3.0.0`
+Current release: `4.0.0`
 
 使用本文件所在目录的脚本，路径传绝对路径。每个输入运行一次。
 

@@ -3,12 +3,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import sys
 import unittest
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 TECHNICAL_ID = "automated-3d-model-splitting"
-VERSION = "3.0.0"
+sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+from split3mf.common import VERSION
 
 
 class ReleaseIdentityTests(unittest.TestCase):
@@ -19,8 +21,6 @@ class ReleaseIdentityTests(unittest.TestCase):
         skill = self.read("SKILL.md")
         self.assertRegex(skill, rf"(?m)^name:\s*{re.escape(TECHNICAL_ID)}\s*$")
         self.assertIn(f"Current release: `{VERSION}`", skill)
-        common = self.read("scripts/split3mf/common.py")
-        self.assertRegex(common, rf'(?m)^VERSION\s*=\s*["\']{re.escape(VERSION)}["\']\s*$')
         self.assertIn(f"Current release: `{VERSION}`", self.read("references/cli-reference.md"))
 
     def test_agent_interface_uses_public_identity(self) -> None:

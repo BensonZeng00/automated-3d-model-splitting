@@ -17,7 +17,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SKILL_ROOT = REPOSITORY_ROOT / "skills" / "automated-3d-model-splitting"
 TECHNICAL_ID = "automated-3d-model-splitting"
 DISPLAY_NAME = "自动化3d模型拆件"
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 
 
 def read(relative: str) -> str:
@@ -28,8 +28,9 @@ def main() -> int:
     candidates = release_candidate_paths(REPOSITORY_ROOT)
     errors = audit_public_files(REPOSITORY_ROOT, candidates)
 
+    versioned_docs = ("README.md", "README.en.md", "README.ja.md", "README.ko.md", "tools/INSTALL.md")
     required_root_files = [
-        "README.md",
+        *versioned_docs,
         "CHANGELOG.md",
         "CONTRIBUTING.md",
         "LICENSE",
@@ -41,8 +42,15 @@ def main() -> int:
         ".github/workflows/windows-ci.yml",
     ]
     for relative in required_root_files:
-        if not (REPOSITORY_ROOT / relative).is_file():
+        path = REPOSITORY_ROOT / relative
+        if not path.is_file():
             errors.append(f"missing repository file: {relative}")
+        elif relative in versioned_docs and f"`{VERSION}`" not in path.read_text(encoding="utf-8"):
+            errors.append(f"{relative} release version does not match")
+        elif relative == "CHANGELOG.md":
+            latest = re.search(r"(?m)^## (\S+)", path.read_text(encoding="utf-8"))
+            if not latest or latest.group(1) != VERSION:
+                errors.append("first CHANGELOG.md entry does not match release version")
 
     if not SKILL_ROOT.is_dir():
         errors.append(f"missing Skill directory: {SKILL_ROOT}")
@@ -93,7 +101,7 @@ def main() -> int:
             text=True,
             encoding="utf-8",
         )
-        if completed.returncode != 0 or VERSION not in completed.stdout:
+        if completed.returncode != 0 or completed.stdout.strip() != VERSION:
             errors.append(
                 "entry script --version failed: "
                 + (completed.stderr.strip() or completed.stdout.strip() or str(completed.returncode))

@@ -13,7 +13,7 @@ PRODUCTION_URI = "http://schemas.microsoft.com/3dmanufacturing/production/2015/0
 CORE_NS = "{" + CORE_URI + "}"
 MATERIAL_NS = "{" + MATERIAL_URI + "}"
 PRODUCTION_NS = "{" + PRODUCTION_URI + "}"
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 CORE_DEPENDENCIES = ("numpy", "scipy", "trimesh", "networkx", "manifold3d")
 UNIT_TO_MM = {
     "micron": 0.001,

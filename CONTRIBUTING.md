@@ -4,14 +4,14 @@
 
 ## 开发环境
 
-- Windows 10/11
+- Windows、macOS 或 Linux
 - Python 3.10、3.11 或 3.12
 - Git
 
-在仓库根目录安装依赖：
+在仓库根目录的开发环境安装测试依赖。
 
-```powershell
-python -m pip install -r .\requirements-dev.txt
+```sh
+python -m pip install -r requirements-dev.txt
 ```
 
 开发依赖文件包含运行依赖和 pytest；普通 Skill 安装仍只需技能目录内的 `requirements.txt`。使用 pytest 同时收集 unittest 类和 pytest 函数测试，避免遗漏函数测试。
@@ -33,7 +33,7 @@ RUN_MODEL_TESTS=1 python -B -m pytest skills/automated-3d-model-splitting/tests/
 
 - 说明要解决的通用问题、预期行为和验证结果。
 - 对算法修复增加最小化的自动回归测试。
-- 修改版本号时，同步更新 `SKILL.md`、CLI、参考文档和 JSON Schema 标识。
+- 发布前按[版本与验证记录](knowledge/README.md#版本与验证记录)更新版本、文档与内容指纹。仅在色表格式变动时调整对应 Schema。
 - 不降低装配结构、颜色覆盖、封闭性、法线或 Bambu 项目元数据校验。
 - 如果仍需切片器人工确认，请让测试者提供截图；不要用 Computer Use 控制切片器。
 

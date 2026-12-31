@@ -2,7 +2,7 @@ name: Windows and macOS CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "4.0"]
   pull_request:
   workflow_dispatch:
 

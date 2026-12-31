@@ -13,7 +13,7 @@ GENERATED_DIRECTORIES = {
     ".mypy_cache", ".ruff_cache", ".venv", "venv", "env", "build", "dist",
 }
 MODEL_SUFFIXES = {".3mf", ".stl", ".obj", ".glb", ".gltf", ".blend", ".blend1", ".npz", ".npy"}
-# Existing tracked public examples and maintained geometry regression fixtures.
+# Existing tracked public examples.
 PUBLIC_MODEL_PATHS = {
     "example/cathead.3mf",
     "example/cathead_split_parts.3mf",
@@ -23,8 +23,6 @@ PUBLIC_MODEL_PATHS = {
     "example/Grimmiger+Panda_split_parts.3mf",
     "example/Kamesennin+AMS.3mf",
     "example/yoshisittingonledge.3mf",
-    "skills/automated-3d-model-splitting/tests/fixtures/concave_strip_fold.npz",
-    "skills/automated-3d-model-splitting/tests/fixtures/source_projection_fold.npz",
 }
 LOCAL_PATH = re.compile(r"(?i)\b[a-z]:[\\/]+|/(?:Users|home)/[^/\s\"'<>]+")
 FORBIDDEN_FRAGMENTS = (".skill_" "work", "codex-" "clipboard", "大熊" "猫", "split-painted" "-3mf")

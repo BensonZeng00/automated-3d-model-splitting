@@ -43,7 +43,7 @@ jobs:
           python -m pip check
 
       - name: Repository release guard tests
-        run: python -X utf8 -B -m unittest discover -s tools/tests -v
+        run: python -X utf8 -B -m pytest -p no:cacheprovider tools/tests -v
 
       - name: Unit and regression tests
         working-directory: skills/automated-3d-model-splitting

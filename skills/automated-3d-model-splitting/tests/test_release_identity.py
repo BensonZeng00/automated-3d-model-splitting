@@ -31,8 +31,6 @@ class ReleaseIdentityTests(unittest.TestCase):
     def test_schema_ids_use_public_identity(self) -> None:
         for filename in (
             "color-map.schema.json",
-            "visual-semantics.schema.json",
-            "source-region-review.schema.json",
         ):
             schema = json.loads(self.read(f"references/{filename}"))
             self.assertIn(TECHNICAL_ID, schema["$id"])

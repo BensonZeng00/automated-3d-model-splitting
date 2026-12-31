@@ -17,7 +17,6 @@ It's for 3D printing hobbyists who want to make multicolor pieces without first 
 | The model is painted, but you can't select its eyes, mouth, or decorations for separate printing | Turns suitable color regions into independent parts so you can plan their colors and prints separately |
 | You want to print parts separately and assemble them, but don't know how to make mounting features | Adds matching inserts and sockets, with room for assembly |
 | You're worried about losing colors or figuring out where each part belongs | Keeps the original color assignments, AMS filament slots, and assembly positions together in one model |
-| You can't tell from a description whether a small marking is worth printing separately | Shows whole-model and close-up images of regions that need a decision, so you can choose which to keep as parts |
 
 ## See an example
 
@@ -62,24 +61,12 @@ Start with the example to get familiar with the process, or provide your own mod
 Upload a painted 3MF or give your assistant its file location, then say:
 
 ```text
-Use $automated-3d-model-splitting to turn this model into parts I can print in separate colors and assemble. Keep the original color assignments, give me the assembly 3MF, and explain the validation results.
+Use $automated-3d-model-splitting to split this model and return only the assembled 3MF.
 ```
-
-Add any details you care about, such as: "Keep the eyes, mouth, and tongue visible; other parts must not cover them." If small regions need your judgment, the assistant shows images and continues with your choices.
 
 ### 3. Open the result and prepare your print
 
-After successful processing and validation, you receive an **assembly `.3mf` file**. You can select individual parts while keeping their original color assignments and assembly positions. Open it in your slicer to inspect the details and plan how to print each part.
-
-The assistant also explains how many parts were created, whether colors were preserved, whether checks passed, and anything that needs attention. If processing is incomplete, it tells you where it stopped and what has been completed.
-
-## Before you print
-
-**Check the fit with a test print.** By default, the current version scales complete non-body parts to 99% of their original size to leave assembly clearance; the body stays at its original size. This also changes exterior dimensions and seam gaps. The final fit depends on your model, material, and print settings.
-
-**File checks don't replace a physical test fit.** The assistant checks the model, colors, and assembly, and explains any checks accepted under tolerance rules. Before printing, review the whole model, part list, and details such as eyes and mouths in your slicer. Share screenshots with your assistant if you'd like help reviewing them.
-
-For complex models, you can ask the assistant to keep progress and problem records so work can continue later.
+Select one closed mesh with triangle paint. The splitter groups connected regions and adds rectangular keys where there is enough material. Small markings may remain painted. The 3MF preserves assembly coordinates. Arrange the parts separately in your slicer, check supports and test the fit. Default clearance is 0.2 mm per key side and 0.3 mm at the end.
 
 ## License
 

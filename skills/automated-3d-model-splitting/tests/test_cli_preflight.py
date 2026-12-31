@@ -42,8 +42,6 @@ class CliPreflightTests(unittest.TestCase):
         self.assertTrue(record["input_exists"])
         self.assertFalse(record["dependency_ready"])
         self.assertEqual(set(record["missing_dependencies"]), set(CORE_DEPENDENCIES))
-        self.assertIn("matplotlib", record["missing_dependencies"])
-        self.assertIn("PIL", record["missing_dependencies"])
         self.assertTrue(record["install_command"])
 
     def test_install_command_targets_real_requirements_without_user_site(self):

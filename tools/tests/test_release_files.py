@@ -55,10 +55,9 @@ class ReleaseFilesTests(unittest.TestCase):
                 path = self.write(f"notes{index}.md", content)
                 self.assertTrue(audit_public_files(self.root, [path]))
 
-    def test_only_named_public_models_and_fixtures_are_allowed(self):
+    def test_only_named_public_models_are_allowed(self):
         approved = self.write("example/cathead.3mf")
-        fixture = self.write("skills/automated-3d-model-splitting/tests/fixtures/source_projection_fold.npz")
-        self.assertEqual(audit_public_files(self.root, [approved, fixture]), [])
+        self.assertEqual(audit_public_files(self.root, [approved]), [])
         for name in ("example/private.3mf", "tools/snapshot.npz", "notes/model.npy"):
             with self.subTest(name=name):
                 self.assertTrue(audit_public_files(self.root, [self.write(name)]))
@@ -86,7 +85,7 @@ class ReleaseFilesTests(unittest.TestCase):
                 self.assertTrue(any("generated artifact" in error
                                     for error in audit_public_files(self.root, [summary])))
 
-    def test_validator_preflight_uses_temporary_working_directory_and_log(self):
+    def test_validator_preflight_uses_temporary_working_directory_without_log(self):
         import validate_release
         from contextlib import redirect_stdout
         import io
@@ -95,8 +94,7 @@ class ReleaseFilesTests(unittest.TestCase):
             calls.append(arguments)
             if "--preflight-only" in arguments:
                 source = Path(arguments[arguments.index("--input") + 1])
-                log = Path(arguments[arguments.index("--log-file") + 1])
-                self.assertEqual(log.parent, source.parent)
+                self.assertNotIn("--log-file", arguments)
                 self.assertEqual(Path(kwargs["cwd"]), source.parent)
                 self.assertTrue(source.is_file())
                 return subprocess.CompletedProcess(arguments, 0,

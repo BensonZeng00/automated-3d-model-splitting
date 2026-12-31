@@ -8,9 +8,7 @@ import numpy as np
 import trimesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from split3mf.common import load_core_dependencies
-load_core_dependencies()
-from split3mf.package_io import export_colored_parts_3mf, load_colored_mesh_objects_3mf, validate_colored_parts_3mf
+from split3mf.package_io import export_colored_parts_3mf, load_colored_mesh_objects_3mf
 
 
 class StreamedPackageTests(unittest.TestCase):
@@ -36,7 +34,7 @@ class StreamedPackageTests(unittest.TestCase):
             self.assertEqual(again[0]['face_paint_color_tokens'], ['4','0C']*6)
             self.assertEqual(again[0]['object_color_index'], 2)
             self.assertEqual(again[0]['palette'], palette)
-            self.assertTrue(validate_colored_parts_3mf(b, loaded, source_filament_colors=palette)['valid'])
+            self.assertTrue(again[0]["mesh"].is_volume)
             with zipfile.ZipFile(b) as archive:
                 raw = archive.read('3D/3dmodel.model')
             self.assertNotIn(b'_split3mf_payload', raw)

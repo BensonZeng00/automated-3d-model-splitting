@@ -104,7 +104,7 @@ def install_skill(source: Path, target: Path, python: str,
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, destination)
         runner([python, "-m", "pip", "install", "-r", str(staged / "requirements.txt")])
-        runner([python, "-c", "import numpy, scipy, trimesh, networkx, manifold3d, matplotlib, PIL"])
+        runner([python, "-c", "import numpy, scipy, trimesh, networkx, manifold3d"])
         runner([python, str(staged / "scripts" / "split_painted_3mf.py"), "--version"])
         # Recheck the exact resolved target after subprocesses and before deletion.
         if _is_link(target) or target.resolve() != target:

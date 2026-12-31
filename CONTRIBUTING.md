@@ -18,35 +18,16 @@ python -m pip install -r .\requirements-dev.txt
 
 ## 提交前检查
 
-```powershell
-Push-Location .\skills\automated-3d-model-splitting
-python -X utf8 -B -m pytest -p no:cacheprovider tests -v
-Pop-Location
-python -X utf8 -B -m unittest discover -s tools/tests -v
-python -X utf8 -B .\tools\validate_release.py
-python -X utf8 -B .\tools\run_synthetic_e2e.py
-```
-
-所有命令都应从仓库根目录执行。合成端到端测试只使用运行时生成的几何体，不需要提交 3MF 测试夹具。
-
-发布检查覆盖 Git 索引和未忽略的新文件；`outputs/`、缓存和未列入允许清单的模型不得进入发布包。已有公开示例和维护中的回归夹具按精确路径列入 `tools/release_files.py`。检查结果中的 `skill_sha256` 标识本次 Skill 内容，请在 `TEST_RESULTS.md` 记录对应指纹、运行环境和实际验证范围。
-
-### macOS 安装与验证
-
-使用已配置的兼容 Python 环境；没有时可创建虚拟环境。下面从仓库根目录执行，`python3` 应指向 Python 3.10–3.12：
+在仓库根目录运行。
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python -m pip check
-(cd skills/automated-3d-model-splitting && python -X utf8 -B -m pytest -p no:cacheprovider tests -v)
-python -X utf8 -B -m unittest discover -s tools/tests -v
+python -X utf8 -B -m pytest -p no:cacheprovider -q
 python -X utf8 -B tools/validate_release.py
 python -X utf8 -B tools/run_synthetic_e2e.py
+RUN_MODEL_TESTS=1 python -B -m pytest skills/automated-3d-model-splitting/tests/test_models.py -v
 ```
 
-CI 覆盖 Windows、macOS ARM64（`macos-15`）和 Intel（`macos-15-intel`），各运行 Python 3.10、3.11、3.12。[GitHub runner 平台说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)。
+最后一条命令在 Bash 下重建全部公开样例。可用 `SPLIT_EXTRA_MODELS` 指向额外源文件目录。PowerShell 下先设置 `$env:RUN_MODEL_TESTS="1"`。所有模型使用默认命令，不按文件名分派算法。测试输出保存在临时目录，禁止提交用户模型。
 
 ## Pull Request 要求
 

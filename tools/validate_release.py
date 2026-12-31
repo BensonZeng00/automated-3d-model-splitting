@@ -72,7 +72,7 @@ def main() -> int:
         if f"Current release: `{VERSION}`" not in read("references/cli-reference.md"):
             errors.append("references/cli-reference.md version does not match")
 
-        for schema_name in ("color-map.schema.json", "visual-semantics.schema.json", "source-region-review.schema.json"):
+        for schema_name in ("color-map.schema.json",):
             schema = json.loads(read(f"references/{schema_name}"))
             if TECHNICAL_ID not in str(schema.get("$id", "")):
                 errors.append(f"{schema_name} has an unexpected $id")
@@ -103,7 +103,7 @@ def main() -> int:
             source = write_fixture(Path(temporary) / "synthetic.3mf")
             preflight = subprocess.run(
                 [sys.executable, "-X", "utf8", "-B", str(entry_script), "--input", str(source),
-                 "--preflight-only", "--log-file", str(Path(temporary) / "preflight.jsonl")],
+                 "--preflight-only"],
                 cwd=temporary,
                 capture_output=True,
                 text=True,

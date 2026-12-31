@@ -1,4 +1,4 @@
 interface:
   display_name: "自动化3d模型拆件"
-  short_description: "自动识别涂色区域并拆分为可打印且验证通过的3MF装配零件"
-  default_prompt: "Use $automated-3d-model-splitting to split a painted 3MF into a visually and topologically validated grouped assembly."
+  short_description: "按涂色拆件，自动规划定位榫槽，输出装配版 3MF"
+  default_prompt: "使用 $automated-3d-model-splitting 拆分涂色模型，只交付拆分后的 3MF。"

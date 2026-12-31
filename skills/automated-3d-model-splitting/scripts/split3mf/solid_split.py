@@ -158,8 +158,12 @@ def height_tool(height, origin, step, top):
 
 def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=False):
     # One height per projected position guarantees a straight withdrawal path.
-    step = .4 if relief else max(.8, np.linalg.norm(np.ptp(vertices, axis=0)) / 400)
     target = vertices[np.unique(front), :2]
+    span = np.ptp(target, axis=0).max()
+    # Resolve small seams down to one extrusion width. On a retry, bridge
+    # narrow folds with the regular two-width grid.
+    pitch = np.clip(span / 48, .4, .8) if protect is None else .8
+    step = .4 if relief else max(pitch, span / 400)
     origin = target.min(axis=0) - 6*step
     shape = np.ceil(np.ptp(target, axis=0) / step + 13).astype(int)
     overlaps = ((vertices[:, :2] >= origin) & (vertices[:, :2] <= origin + shape*step)).all(axis=1)
@@ -178,7 +182,8 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
 
     host = envelope(back, 1)
     lower = ndimage.maximum_filter(host, 3)
-    upper = ndimage.minimum_filter(envelope(front, -1), 3)
+    tip = envelope(front, -1)
+    upper = ndimage.minimum_filter(tip, 3)
     pins = index(seam)
     height = np.full(shape, np.nan)
     height[pins] = seam[:, 2]
@@ -207,6 +212,13 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
         # Keep neighboring details on the host. The expanded envelope would
         # clip the root, so constrain only the actual projected host surface.
         height = np.maximum(height, host)
+    else:
+        # Reconcile the smoothed cut with the two actual paint envelopes.
+        # Limit corrections to the local wall allowance to avoid distant folds.
+        fit = np.clip(height, host, tip)
+        crossed = host > tip
+        fit[crossed] = (host[crossed] + tip[crossed]) / 2
+        height += np.clip(fit - height, -margin, margin)
     dx, dy = np.gradient(height, step)
     gap = clearance/2 * np.sqrt(1 + dx*dx + dy*dy)
     top = max(vertices[:, 2].max(), (height+gap).max()) + 1
@@ -334,9 +346,10 @@ def split_solid(mesh, colors, clearance=.2, min_area=1., *, rectangular=True):
             # Touching pocket edges can leave a zero-width fold. Weld its
             # vertices and remove BOTH coincident faces before STL rounding.
             item.merge_vertices(digits_vertex=5)
-            item.update_faces(item.nondegenerate_faces(height=1e-9))
-            _, ids, counts = np.unique(np.sort(item.faces), axis=0, return_inverse=True, return_counts=True)
-            item.update_faces(counts[ids.ravel()] == 1)
+            # Retain thin triangles with distinct indices: dropping one opens a hole.
+            faces = np.sort(item.faces, axis=1)
+            _, ids, counts = np.unique(faces, axis=0, return_inverse=True, return_counts=True)
+            item.update_faces((np.diff(faces, axis=1) > 0).all(axis=1) & (counts[ids.ravel()] == 1))
             item.remove_unreferenced_vertices()
         if not item.is_volume:
             raise ValueError(f"Invalid solid for region {root}")

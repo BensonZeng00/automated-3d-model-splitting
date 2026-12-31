@@ -28,7 +28,7 @@ Version 4.0 split this cat head into **13 parts with 3 pairs of rectangular pegs
 - **A key for each suitable contact area.** The splitter adjusts peg size and angle to the available material. All pegs in a step share an insertion direction. Thin walls may need glue.
 - **Recesses for shallow relief.** A raised badge can become a flat-backed insert with a matching pocket. Tiny spots may merge. Fine details may stay painted.
 
-[Tests on six models](TEST_RESULTS.md) covered 82 parts, 40 keyed joints and 76 assembly steps. All parts produced slicer paths. Physical fit is untested.
+[Tests on seven models](TEST_RESULTS.md) covered 105 parts, 55 keyed joints and 98 assembly steps. All parts produced slicer paths. Physical fit is untested.
 
 ## Use with an AI assistant
 

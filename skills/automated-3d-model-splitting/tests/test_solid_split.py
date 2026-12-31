@@ -8,6 +8,7 @@ import networkx as nx
 import numpy as np
 import pytest
 import trimesh
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from split3mf.solid_split import dominant_color, first_cut, partitions, regions, split_solid
@@ -49,6 +50,21 @@ def test_straight_assembly_with_inlay_and_wraparound():
                     overlap = a.translate(np.array(cut["outward"]) * step) ^ b
                     assert overlap.status() == md.Error.NoError
                     assert overlap.is_empty()
+
+
+def test_wavy_seam_keeps_exterior_faces_on_their_painted_side():
+    mesh = trimesh.creation.icosphere(subdivisions=4, radius=10)
+    x, y, z = mesh.triangles_center.T
+    colors = z > 1.6 * np.sin(8 * np.arctan2(y, x))
+    parts, palette, _ = split_solid(mesh, colors, rectangular=False)
+    source = cKDTree(mesh.triangles_center)
+    assert len(parts) == 2
+    for i, part in parts.items():
+        # Match uncut exterior triangles only. Exclude new interface walls.
+        dist, index = source.query(part.triangles_center)
+        exterior = dist < 1e-5
+        assert part.area_faces[exterior].sum() > .9 * mesh.area_faces[colors == palette[i]].sum()
+        assert part.area_faces[exterior & (colors[index] != palette[i])].sum() < 1
 
 
 def test_open_input_is_never_exported_as_solid():

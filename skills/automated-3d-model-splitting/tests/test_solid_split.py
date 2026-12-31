@@ -66,6 +66,12 @@ def test_wavy_seam_keeps_exterior_faces_on_their_painted_side():
         assert part.area_faces[exterior].sum() > .9 * mesh.area_faces[colors == palette[i]].sum()
         assert part.area_faces[exterior & (colors[index] != palette[i])].sum() < 1
 
+        # Inspect the cut itself, excluding its intentional corner at the shell.
+        inside = np.linalg.norm(part.triangles_center, axis=1) < 9.9
+        pairs = inside[part.face_adjacency].all(axis=1)
+        angles = part.face_adjacency_angles[pairs]
+        assert np.mean(angles > np.deg2rad(30)) < .01
+
 
 def test_open_input_is_never_exported_as_solid():
     mesh = trimesh.creation.box()

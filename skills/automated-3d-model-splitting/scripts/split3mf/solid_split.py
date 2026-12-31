@@ -156,9 +156,10 @@ def height_tool(height, origin, step, top):
     return md.Manifold(md.Mesh64(np.vstack((floor, lid, lid.mean(axis=0))), faces.astype(np.uint64)))
 
 
-def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=False):
+def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=False, *, larger_front=False):
     # One height per projected position guarantees a straight withdrawal path.
-    target = vertices[np.unique(front), :2]
+    moving = vertices[np.unique(front)]
+    target = moving[:, :2]
     span = np.ptp(target, axis=0).max()
     # Resolve small seams down to one extrusion width. On a retry, bridge
     # narrow folds with the regular two-width grid.
@@ -172,18 +173,17 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
     def index(points):
         return tuple(np.clip(np.rint((points[:, :2] - origin)/step).astype(int), 0, shape-1).T)
 
-    def envelope(faces, sign):
+    def envelope(faces, corners, sign):
         tri = vertices[faces]
         depth = np.full(shape, -np.inf)
-        for points in (vertices[np.unique(faces)], tri.mean(axis=1),
+        for points in (corners, tri.mean(axis=1),
                        ((tri + np.roll(tri, 1, axis=1))/2).reshape(-1, 3)):
             np.maximum.at(depth, index(points), sign*points[:, 2])
         return sign * depth
 
-    host = envelope(back, 1)
-    lower = ndimage.maximum_filter(host, 3)
-    tip = envelope(front, -1)
-    upper = ndimage.minimum_filter(tip, 3)
+    fixed = vertices[np.unique(back)]
+    lower = ndimage.maximum_filter(envelope(back, fixed, 1), 3)
+    upper = ndimage.minimum_filter(envelope(front, moving, -1), 3)
     pins = index(seam)
     height = np.full(shape, np.nan)
     height[pins] = seam[:, 2]
@@ -208,17 +208,33 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
     # removable part take up to one grid cell more material there.
     slope = np.hypot(*np.gradient(height, step))
     height -= np.clip((slope - .7)*.5, 0, .8)
-    if relief:
-        # Keep neighboring details on the host. The expanded envelope would
-        # clip the root, so constrain only the actual projected host surface.
-        height = np.maximum(height, host)
-    else:
-        # Reconcile the smoothed cut with the two actual paint envelopes.
-        # Limit corrections to the local wall allowance to avoid distant folds.
-        fit = np.clip(height, host, tip)
-        crossed = host > tip
-        fit[crossed] = (host[crossed] + tip[crossed]) / 2
-        height += np.clip(fit - height, -margin, margin)
+
+    # Evaluate errors at the original surface positions, not rounded grid
+    # corners. Only vertices within reach of the cut can constrain the fit.
+    def samples(points, sign):
+        uv = (points[:, :2] - origin).T / step
+        depth = points[:, 2]
+        surface = ndimage.map_coordinates(height, uv, order=1, mode="nearest")
+        near = sign * (depth - surface) > -margin
+        return uv[:, near], depth[near], index(points[near]), sign
+
+    def correction(uv, depth, cells, sign):
+        dz = depth - ndimage.map_coordinates(height, uv, order=1, mode="nearest")
+        error = np.zeros_like(height)
+        np.maximum.at(error, cells, sign * dz)
+        return sign * error
+
+    # At an undercut, keep a small detail from taking a lip off the larger
+    # surface, regardless of which side moves during assembly.
+    primary, secondary = samples(fixed, 1), samples(moving, -1)
+    if larger_front:
+        primary, secondary = secondary, primary
+    floor, ceiling = height - margin, height + margin
+    for _ in range(6):
+        first, second = correction(*primary), correction(*secondary)
+        # Spread the residual over neighboring cells while retaining broad folds.
+        fit = np.clip(height + np.where(first != 0, first, second), floor, ceiling)
+        height += 1.5 * ndimage.gaussian_filter(fit - height, .6/step)
     dx, dy = np.gradient(height, step)
     gap = clearance/2 * np.sqrt(1 + dx*dx + dy*dy)
     top = max(vertices[:, 2].max(), (height+gap).max()) + 1
@@ -286,7 +302,8 @@ def separate(mesh, solid, positive, negative, clearance, layers, inlay_axis=None
             backing = solid.transform(np.column_stack((rotation, np.zeros(3)))) if inlay_axis is not None else None
             tools = flat_tools(vertices, front, 1.5 * layers, clearance, backing)
         else:
-            tools = curved_tools(vertices, front, back, seam @ rotation.T, clearance, protect, relief)
+            tools = curved_tools(vertices, front, back, seam @ rotation.T, clearance, protect, relief,
+                                 larger_front=area.sum() > mesh.area_faces[negative].sum())
         small, large = [tool.transform(transform) for tool in tools]
         pieces, scraps = zip(main_component(solid ^ small), main_component(solid - large))
         waste = sum(scraps)

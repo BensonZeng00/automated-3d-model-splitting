@@ -2,13 +2,25 @@
 
 [简体中文（Default）](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**Split a painted Bambu 3MF into parts you can print separately. Get one 3MF with the colors, filament slots and assembly positions together.**
+**Turn a painted model into separate parts, print them by color, then put them back together.**
 
-The cat’s eyes and face start as a single mesh. Version 4.0 produces **13 parts and 3 pairs of rectangular pegs and sockets**. The exploded view below moves the parts apart for clarity. The exported file opens assembled.
+You want to print the whites of a cat’s eyes in white, its pupils in black and its cheeks in pink. You click an eye in the slicer and the whole head lights up. The paint tells the slicer which color goes where, but the eyes and face still share one mesh.
+
+If you have a single-color printer and little modeling experience, give this Skill a supported painted Bambu 3MF. It separates suitable color regions into parts and makes room for them in the body, saving you the work of drawing cuts, modeling sockets and setting clearances by hand.
 
 | [Painted source](example/cathead.3mf) | 4.0 exploded view |
 | :---: | :---: |
 | ![Painted cat head](example/cathead.png) | ![Separate pieces and locating sockets](example/cathead-split.png) |
+
+Version 4.0 split this cat head into **13 parts with 3 pairs of rectangular pegs and sockets**. The exploded view shows how the eyes and cheeks fit. The output 3MF opens fully assembled.
+
+## What can you do with the parts?
+
+| Printing challenge | How the Skill helps |
+| --- | --- |
+| You want several colors from a single-color printer | Print parts of the same color together, then change spools for the next batch. You can paint any remaining fine details by hand. |
+| Small pieces slip out of position when you glue them | Seat the decorations in matching recesses. Where the model has locating pegs, slide them into their sockets to align the parts. |
+| It’s hard to keep track of a dozen similar pieces | Check colors, AMS filament slots and assembly positions in one 3MF before separating the objects and arranging them on the build plate. |
 
 ## What's new in 4.0
 

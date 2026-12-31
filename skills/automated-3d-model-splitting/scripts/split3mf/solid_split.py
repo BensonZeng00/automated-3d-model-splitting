@@ -109,8 +109,8 @@ def partitions(graph, root, first=None):
         graph.remove_nodes_from(branch)
 
 
-def pull_direction(mesh, positive, negative):
-    """Rank directions by projected occlusion using bounded area samples."""
+def pull_direction(mesh, positive, negative, seam, moving, mean_normal):
+    """Rank sampled directions, then refine wrapped seams using projected vertices."""
     def sample(mask):
         ids = np.flatnonzero(mask)
         cumulative = np.cumsum(mesh.area_faces[ids])
@@ -121,7 +121,7 @@ def pull_direction(mesh, positive, negative):
     front, back = sample(positive), sample(negative)
     pitch = max(1.3, np.linalg.norm(mesh.extents) / 320)
 
-    def cost(direction):
+    def cost(direction, fine=False):
         rotation = trimesh.geometry.align_vectors(direction, [0, 0, 1])[:3, :3]
         p = front @ rotation.T / pitch
         q = back @ rotation.T / pitch
@@ -130,10 +130,28 @@ def pull_direction(mesh, positive, negative):
         depths = np.full(shape, -np.inf)
         indices = np.clip((q - origin)[:, :2].astype(int), 0, shape - 1)
         np.maximum.at(depths, tuple(indices.T), q[:, 2])
-        nearby = ndimage.maximum_filter(depths, 3)[tuple((p - origin)[:, :2].astype(int).T)]
+        cells = tuple((p - origin)[:, :2].astype(int).T)
+        if fine:
+            underside = np.full(shape, -np.inf)
+            np.maximum.at(underside, cells, -p[:, 2])
+            overlap = np.maximum(0, depths + underside)
+            return np.count_nonzero(overlap) + pitch * overlap.sum()
+        nearby = ndimage.maximum_filter(depths, 3)[cells]
         return np.clip(nearby - p[:, 2], 0, 15).sum()
 
-    return min(trimesh.creation.icosphere(subdivisions=2).vertices, key=cost)
+    direction = min(trimesh.creation.icosphere(subdivisions=2).vertices, key=cost)
+    # A seam spanning the pull depth can wrap around both sides of a limb.
+    # Refine only these cuts, down to one extrusion width in projection.
+    wrapped = (direction @ mean_normal < .3 and
+               np.ptp(seam @ direction) >= np.ptp(moving @ direction) - 1.2)
+    if wrapped:
+        front, back = moving, mesh.vertices[np.unique(mesh.faces[negative])]
+        pitch = max(.4, np.linalg.norm(mesh.extents) / 640)
+        for delta in (.08, .04, .02):
+            u, v = trimesh.geometry.align_vectors(direction, [0, 0, 1])[:2, :3] * delta
+            axes = [direction + i*u + j*v for i in (-1, 0, 1) for j in (-1, 0, 1)]
+            direction = min(trimesh.unitize(axes), key=lambda axis: cost(axis, fine=True))
+    return direction, wrapped
 
 
 def height_tool(height, origin, step, top):
@@ -156,7 +174,7 @@ def height_tool(height, origin, step, top):
     return md.Manifold(md.Mesh64(np.vstack((floor, lid, lid.mean(axis=0))), faces.astype(np.uint64)))
 
 
-def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=False, *, larger_front=False):
+def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=False, *, wrapped=False, larger_front=False):
     # One height per projected position guarantees a straight withdrawal path.
     moving = vertices[np.unique(front)]
     target = moving[:, :2]
@@ -164,7 +182,7 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
     # Resolve small seams down to one extrusion width. On a retry, bridge
     # narrow folds with the regular two-width grid.
     pitch = np.clip(span / 48, .4, .8) if protect is None else .8
-    step = .4 if relief else max(pitch, span / 400)
+    step = max(.4 if relief or wrapped else pitch, span / 400)
     origin = target.min(axis=0) - 6*step
     shape = np.ceil(np.ptp(target, axis=0) / step + 13).astype(int)
     overlaps = ((vertices[:, :2] >= origin) & (vertices[:, :2] <= origin + shape*step)).all(axis=1)
@@ -176,14 +194,16 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
     def envelope(faces, corners, sign):
         tri = vertices[faces]
         depth = np.full(shape, -np.inf)
-        for points in (corners, tri.mean(axis=1),
-                       ((tri + np.roll(tri, 1, axis=1))/2).reshape(-1, 3)):
+        midpoints = ((tri + np.roll(tri, 1, axis=1))/2).reshape(-1, 3)
+        samples = corners, tri.mean(axis=1), midpoints
+        for points in samples:
             np.maximum.at(depth, index(points), sign*points[:, 2])
-        return sign * depth
+        return sign * depth, np.vstack(samples) if wrapped else corners
 
-    fixed = vertices[np.unique(back)]
-    lower = ndimage.maximum_filter(envelope(back, fixed, 1), 3)
-    upper = ndimage.minimum_filter(envelope(front, moving, -1), 3)
+    lower, fixed = envelope(back, vertices[np.unique(back)], 1)
+    upper, moving = envelope(front, moving, -1)
+    lower = ndimage.maximum_filter(lower, 3)
+    upper = ndimage.minimum_filter(upper, 3)
     pins = index(seam)
     height = np.full(shape, np.nan)
     height[pins] = seam[:, 2]
@@ -210,16 +230,18 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
     height -= np.clip((slope - .7)*.5, 0, .8)
 
     # Evaluate errors at the original surface positions, not rounded grid
-    # corners. Only vertices within reach of the cut can constrain the fit.
+    # corners. Only samples within reach of the cut can constrain the fit.
+    reach = np.ptp(seam[:, 2]) if wrapped else margin
+
     def samples(points, sign):
         uv = (points[:, :2] - origin).T / step
         depth = points[:, 2]
         surface = ndimage.map_coordinates(height, uv, order=1, mode="nearest")
-        near = sign * (depth - surface) > -margin
+        near = sign * (depth - surface) > -reach
         return uv[:, near], depth[near], index(points[near]), sign
 
-    def correction(uv, depth, cells, sign):
-        dz = depth - ndimage.map_coordinates(height, uv, order=1, mode="nearest")
+    def correction(uv, depth, cells, sign, surface):
+        dz = depth - ndimage.map_coordinates(surface, uv, order=1, mode="nearest")
         error = np.zeros_like(height)
         np.maximum.at(error, cells, sign * dz)
         return sign * error
@@ -229,14 +251,24 @@ def curved_tools(vertices, front, back, seam, clearance, protect=None, relief=Fa
     primary, secondary = samples(fixed, 1), samples(moving, -1)
     if larger_front:
         primary, secondary = secondary, primary
-    floor, ceiling = height - margin, height + margin
+    floor, ceiling = height - reach, height + reach
+    sign = primary[-1]
     for _ in range(6):
-        first, second = correction(*primary), correction(*secondary)
+        first, second = correction(*primary, height), correction(*secondary, height)
+        if wrapped:
+            # Protect the host between samples on steep slopes. A small
+            # displacement across the seam can require a large depth change.
+            first = .5 * (first + sign * ndimage.maximum_filter(sign * first, 3))
+            second *= .5
         # Spread the residual over neighboring cells while retaining broad folds.
         fit = np.clip(height + np.where(first != 0, first, second), floor, ceiling)
         height += 1.5 * ndimage.gaussian_filter(fit - height, .6/step)
     dx, dy = np.gradient(height, step)
     gap = clearance/2 * np.sqrt(1 + dx*dx + dy*dy)
+    if wrapped:
+        # Cover the last host samples still reaching past the clearance.
+        residual = sign * correction(*primary, height + sign*gap)
+        height += sign * ndimage.maximum_filter(residual, 3)
     top = max(vertices[:, 2].max(), (height+gap).max()) + 1
     return [height_tool(h, origin, step, top) for h in (height+gap, height-gap)]
 
@@ -275,7 +307,9 @@ def main_component(solid):
 
 def separate(mesh, solid, positive, negative, clearance, layers, inlay_axis=None):
     front, back = mesh.faces[positive], mesh.faces[negative]
-    seam = mesh.vertices[np.intersect1d(front, back)]
+    boundary = np.intersect1d(front, back)
+    seam = mesh.vertices[boundary]
+    wrapped = False
     if inlay_axis is not None:
         direction, flat = inlay_axis, True
     else:
@@ -285,14 +319,31 @@ def separate(mesh, solid, positive, negative, clearance, layers, inlay_axis=None
         outward = area @ mesh.face_normals[positive]
         if normal @ outward < 0:
             normal = -normal
-        depth = np.ptp(mesh.vertices[np.unique(front)] @ normal)
+        moving = mesh.vertices[np.unique(front)]
+        depth = np.ptp(moving @ normal)
         footprint = normal @ outward
         # A band wrapping a limb has little net projected area. A rounded
         # protrusion deeper than its equivalent attachment radius needs a
         # cut at the root: extruding its outline would plane off its sides.
         relief = depth < 8 and footprint > .3 * area.sum()
         flat = relief and np.pi * depth**2 <= footprint
-        direction = normal if relief else pull_direction(mesh, positive, negative)
+        direction = normal
+        if not relief:
+            direction, wrapped = pull_direction(mesh, positive, negative, seam, moving, outward / area.sum())
+    if wrapped:
+        # A tiny triangle with all corners on the seam can pin a whole
+        # fold to a paint spike. Ignore it only in the fit, never in the solid.
+        on_seam = np.zeros(len(mesh.vertices), dtype=bool)
+        on_seam[boundary] = True
+
+        def supported(faces, areas):
+            slivers = on_seam[faces].all(axis=1) & (areas < .5 * .2**2)
+            return faces[~slivers]
+
+        a, b = supported(front, area), supported(back, mesh.area_faces[negative])
+        rim = np.intersect1d(a, b)
+        if len(rim) >= 3:
+            front, back, seam = a, b, mesh.vertices[rim]
     protect = None
     while True:
         rotation = trimesh.geometry.align_vectors(direction, [0, 0, 1])[:3, :3]
@@ -303,6 +354,7 @@ def separate(mesh, solid, positive, negative, clearance, layers, inlay_axis=None
             tools = flat_tools(vertices, front, 1.5 * layers, clearance, backing)
         else:
             tools = curved_tools(vertices, front, back, seam @ rotation.T, clearance, protect, relief,
+                                 wrapped=wrapped and protect is None,
                                  larger_front=area.sum() > mesh.area_faces[negative].sum())
         small, large = [tool.transform(transform) for tool in tools]
         pieces, scraps = zip(main_component(solid ^ small), main_component(solid - large))

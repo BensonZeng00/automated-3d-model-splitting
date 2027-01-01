@@ -35,7 +35,7 @@
 使用能安装 Skill、读取文件并运行 Python 3.10–3.12 的助手。发送以下安装请求。
 
 ```text
-请从 https://github.com/BensonZeng00/automated-3d-model-splitting 的 4.0 分支安装 automated-3d-model-splitting Skill 和所需依赖。
+请从 https://github.com/BensonZeng00/automated-3d-model-splitting 的 main 分支安装 automated-3d-model-splitting Skill 和所需依赖。
 ```
 
 助手会按[安装说明](tools/INSTALL.md)操作。安装前需明确同意，成功后会再次显示相同提示。

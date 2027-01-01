@@ -4,7 +4,7 @@
 
 - [涂色 3MF 拆件开发指南](splitting-development-guide.md) 涵盖材料、环绕色界、误切面积检查、嵌件闭合、定位与回装。
 - [输入与输出边界](strict-execution.md) 涵盖选件、失败处理与交付。
-- [安装确认与替换边界](installation.md) 说明安装授权和失败处理。
+- [安装确认与替换边界](installation.md) 说明安装来源、授权和失败处理。
 
 ## 版本与验证记录
 

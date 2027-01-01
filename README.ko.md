@@ -35,7 +35,7 @@
 Skill 설치, 파일 읽기, Python 3.10~3.12 실행이 가능한 도우미에게 다음과 같이 요청하세요.
 
 ```text
-https://github.com/BensonZeng00/automated-3d-model-splitting 저장소의 4.0 브랜치에서 automated-3d-model-splitting Skill과 의존 패키지를 설치해 주세요.
+https://github.com/BensonZeng00/automated-3d-model-splitting 저장소의 main 브랜치에서 automated-3d-model-splitting Skill과 의존 패키지를 설치해 주세요.
 ```
 
 [설치 안내](tools/INSTALL.md)에 따라 설치 전에 명시적으로 동의해야 합니다. 설치 전과 성공 후에 다음 문구가 표시됩니다.

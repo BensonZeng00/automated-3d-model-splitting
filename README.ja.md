@@ -35,7 +35,7 @@
 Skill をインストールでき、ファイルを読み込み Python 3.10～3.12 を実行できるアシスタントに、次の文を送ってください。
 
 ```text
-https://github.com/BensonZeng00/automated-3d-model-splitting の main ブランチから automated-3d-model-splitting Skill と依存パッケージをインストールしてください。
+https://github.com/BensonZeng00/automated-3d-model-splitting からスキルと依存パッケージをインストールしてください。
 ```
 
 [インストール手順](tools/INSTALL.md)に従い、事前に明示的な同意が必要です。次の案内がインストール前と成功後に表示されます。

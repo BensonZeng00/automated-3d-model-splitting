@@ -35,7 +35,7 @@ Version 4.0 split this cat head into **13 parts with 3 pairs of rectangular pegs
 You need an assistant that can install Skills, read files and run Python 3.10–3.12. Send this request.
 
 ```text
-Install the automated-3d-model-splitting Skill and its dependencies from the main branch of https://github.com/BensonZeng00/automated-3d-model-splitting
+Install the Skill and its dependencies from https://github.com/BensonZeng00/automated-3d-model-splitting
 ```
 
 Follow the [installation guide](tools/INSTALL.md). Installation requires explicit consent. The assistant shows this notice before installation and again on success.

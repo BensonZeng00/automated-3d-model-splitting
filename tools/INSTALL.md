@@ -6,7 +6,7 @@
 Send this request to an assistant that can access local files and run commands:
 
 ```text
-请从 https://github.com/BensonZeng00/automated-3d-model-splitting 的 main 分支安装 automated-3d-model-splitting Skill 和所需依赖。
+请从 https://github.com/BensonZeng00/automated-3d-model-splitting 安装这个 Skill 和所需依赖。
 ```
 
 助手负责获取仓库、选择环境、调用脚本及验证安装。用户不需要提供脚本路径、系统盘符或命令参数；仍需在安装前阅读统一提示并明确确认。下面的命令供助手执行或手动安装使用。
@@ -19,14 +19,14 @@ The assistant obtains the repository, selects the environment, runs the installe
 For a first installation, have Git and Python 3.10–3.12 available and run these commands. The installer displays the usage notice and asks for consent.
 
 ```bash
-git clone --depth 1 --branch main --single-branch https://github.com/BensonZeng00/automated-3d-model-splitting.git
+git clone --depth 1 https://github.com/BensonZeng00/automated-3d-model-splitting.git
 cd automated-3d-model-splitting
 python tools/install_skill.py
 ```
 
-已有仓库时，先确认当前分支是 `main`，运行 `git pull --ff-only origin main` 更新后，再从仓库根目录运行最后一行。也可以下载 [main 分支 ZIP](https://github.com/BensonZeng00/automated-3d-model-splitting/archive/refs/heads/main.zip) 或解压完整发布包。若系统的 Python 命令是 `python3`，将最后一行的 `python` 换为 `python3`；Windows 也可使用 `py -3.12`。所选解释器须满足版本要求，不依赖某台电脑上的固定路径。
+已有仓库时，确认当前分支跟踪远端默认分支后，运行 `git pull --ff-only` 更新，再从仓库根目录运行最后一行。也可以下载 [源码 ZIP](https://github.com/BensonZeng00/automated-3d-model-splitting/archive/refs/heads/main.zip) 或解压完整发布包。若系统的 Python 命令是 `python3`，将最后一行的 `python` 换为 `python3`；Windows 也可使用 `py -3.12`。所选解释器须满足版本要求，不依赖某台电脑上的固定路径。
 
-For an existing checkout on `main`, run `git pull --ff-only origin main` first. You can also download the [main branch ZIP](https://github.com/BensonZeng00/automated-3d-model-splitting/archive/refs/heads/main.zip). Run the final command from the checkout or extracted archive root. Use `python3` if that is your system's Python command, or `py -3.12` on Windows. The selected interpreter must meet the version requirement; no machine-specific path is needed.
+If your checkout tracks the default branch, update it with `git pull --ff-only` first. You can also download the [source ZIP](https://github.com/BensonZeng00/automated-3d-model-splitting/archive/refs/heads/main.zip). Run the final command from the checkout or extracted archive root. Use `python3` if that is your system's Python command, or `py -3.12` on Windows. The selected interpreter must meet the version requirement; no machine-specific path is needed.
 
 使用已有的 Python 3.10–3.12 环境；`python` 应替换为你选择的解释器。默认使用启动脚本的解释器安装依赖，不创建额外环境、不自动升级 pip。可用 `--python` 明确指定另一个解释器。安装目标默认是 `$CODEX_HOME/skills/automated-3d-model-splitting`；未设置 `CODEX_HOME` 时使用用户目录内 `.codex/skills/automated-3d-model-splitting`。其他助手可通过 `--target` 指定自己的技能目录。
 
